@@ -58,6 +58,12 @@ var CanvasJSChart = CanvasJSReact.CanvasJSChart;
 
 const API_BASE = "http://10.163.0.66:8002/part";
 
+// Garis limit di chart Totalizer: 115 m³ dan kelipatannya (230, 345, 460, ...).
+// Dihitung dari m³ lalu dikonversi ke satuan yang sedang dipilih (L / m³),
+// jadi garisnya otomatis pindah posisi saat satuan diganti.
+const N2_LIMIT_STEP_M3 = 115;
+const MAX_LIMIT_LINES = 100; // pengaman kalau data sangat besar
+
 // ─────────────────────────────────────────────────────────────────────────
 // Helper tanggal / label / range
 // ─────────────────────────────────────────────────────────────────────────
@@ -726,6 +732,33 @@ function EnergyNitrogen() {
 
   const totChartOptions = useMemo(() => {
     const color = isDarkMode ? TOTALIZER_COLOR.dark : TOTALIZER_COLOR.light;
+    const textColor = isDarkMode ? "white" : "black";
+    const limitColor = isDarkMode ? "#ff6b6b" : "#d62828";
+
+    // Langkah limit dalam satuan aktif (data dasar = Liter, factor = Liter -> satuan)
+    const limitStep = Number((N2_LIMIT_STEP_M3 * 1000 * volumeUnit.factor).toFixed(6));
+    const maxVol = totRows.reduce((m, r) => Math.max(m, Number(r.volume) || 0), 0);
+    const limitCount = limitStep > 0 ? Math.min(Math.ceil(maxVol / limitStep), MAX_LIMIT_LINES) : 0;
+    const limitLines = Array.from({ length: limitCount }, (_, i) => {
+      const v = Number((limitStep * (i + 1)).toFixed(6));
+      return {
+        value: v,
+        thickness: 1.5,
+        color: limitColor,
+        lineDashType: "dash",
+        label: `Limit ${fmtNum(v, 0)} ${volumeUnit.short}`,
+        labelPlacement: "inside",
+        labelAlign: "far",
+        labelFontColor: limitColor,
+        labelFontSize: 11,
+        labelBackgroundColor: "transparent",
+      };
+    });
+
+    // Angka di atas batang: kalau batang banyak, angka diputar vertikal biar gak tabrakan;
+    // kalau terlalu banyak (> 62 batang) disembunyikan karena tidak terbaca.
+    const showBarLabels = totRows.length > 0 && totRows.length <= 62;
+
     return {
       zoomEnabled: true,
       theme: isDarkMode ? "dark2" : "light2",
@@ -743,6 +776,7 @@ function EnergyNitrogen() {
         },
       ],
       axisY: {
+        stripLines: limitLines,
         title: volumeUnit.short,
         titleFontColor: isDarkMode ? "white" : "black",
         gridColor: isDarkMode ? "#444" : "#bfbfbf",
@@ -760,6 +794,12 @@ function EnergyNitrogen() {
           showInLegend: true,
           color,
           yValueFormatString: "#,##0.###",
+          indexLabel: showBarLabels ? "{y}" : "",
+          indexLabelPlacement: "outside",
+          indexLabelOrientation: totRows.length > 12 ? "vertical" : "horizontal",
+          indexLabelFontSize: 11,
+          indexLabelFontWeight: "bold",
+          indexLabelFontColor: textColor,
           dataPoints: totRows.map((r, idx) => ({
             x: idx,
             y: r.volume,
