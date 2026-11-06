@@ -746,12 +746,13 @@ function EnergyNitrogen() {
         thickness: 1.5,
         color: limitColor,
         lineDashType: "dash",
+        showOnTop: true, // gambar di atas batang, bukan di belakangnya
         label: `Limit ${fmtNum(v, 0)} ${volumeUnit.short}`,
         labelPlacement: "inside",
         labelAlign: "far",
         labelFontColor: limitColor,
         labelFontSize: 11,
-        labelBackgroundColor: "transparent",
+        labelBackgroundColor: isDarkMode ? "rgba(23,23,23,0.85)" : "rgba(255,255,255,0.85)",
       };
     });
 
