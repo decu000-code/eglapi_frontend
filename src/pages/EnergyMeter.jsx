@@ -50,8 +50,8 @@ const FLOW_METERS = [
   { tag: "SW_Supplay", label: "SW_Supplay" },
   // { tag: "PWG_Return", label: "PWG_Input" },
   { tag: "PDAM_Supplay", label: "PDAM_Supplay" },
-    { tag: "flow_meter_1", label: "flow_meter_1" },
-      { tag: "flow_meter_2", label: "flow_meter_2" },
+    { tag: "flow_meter_1", label: "PWG Train 1" },
+      { tag: "flow_meter_2", label: "PWG Train 2" },
 ];
 
 const POWER_METERS = [
