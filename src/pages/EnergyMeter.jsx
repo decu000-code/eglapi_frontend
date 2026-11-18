@@ -48,8 +48,10 @@ const STATUS_DOT_COLOR = {
 
 const FLOW_METERS = [
   { tag: "SW_Supplay", label: "SW_Supplay" },
-  { tag: "PWG_Return", label: "PWG_Input" },
+  // { tag: "PWG_Return", label: "PWG_Input" },
   { tag: "PDAM_Supplay", label: "PDAM_Supplay" },
+    { tag: "flow_meter_1", label: "flow_meter_1" },
+      { tag: "flow_meter_2", label: "flow_meter_2" },
 ];
 
 const POWER_METERS = [
