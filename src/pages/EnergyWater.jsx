@@ -43,11 +43,11 @@ const PERIOD_LABELS = {
 };
 
 const METERS = [
-  //{ key: "trane1", label: "Train 1", colorLight: "#cacd32", colorDark: "#cacd32" },
-  //{ key: "trane2", label: "Train 2", colorLight: "#cd3232", colorDark: "#cd3232" },
+  { key: "trane1", label: "Train 1", colorLight: "#cacd32", colorDark: "#cacd32" },
+  { key: "trane2", label: "Train 2", colorLight: "#cd3232", colorDark: "#cd3232" },
   { key: "SW_Supplay", label: "SoftWater_Output", colorLight:  "#32cd32", colorDark: "#00ff00" },
   { key: "PDAM_Supplay", label: "Domestic_Output", colorLight:  "#1e90ff", colorDark: "#00bfff" },  
-  { key: "PWG_Return", label: "PW_Input", colorLight: "#e77b23", colorDark: "#e77b23" }, 
+  // { key: "PWG_Return", label: "PW_Input", colorLight: "#e77b23", colorDark: "#e77b23" }, 
 
 
 ];
