@@ -52,8 +52,8 @@ const FLOW_METERS = [
   { tag: "PDAM_Supplay", label: "PDAM_Supplay" ,    model: "blue"},
     { tag: "flow_meter_1", label: "PWG Train 1",    model: "blue"},
       { tag: "flow_meter_2", label: "PWG Train 2" ,    model: "blue"},
-      { tag: "flow_meter_lt1", label: "Mezanine Lt 1" ,    model: "white"},
-      { tag: "flow_meter_lt2", label: "Mezanine Lt 2" ,    model: "white"},
+      { tag: "flow_meter_lt1", label: "SW Mezanine Lt 1" ,    model: "white"},
+      { tag: "flow_meter_lt2", label: "SW Mezanine Lt 2" ,    model: "white"},
 ];
 
 const POWER_METERS = [
