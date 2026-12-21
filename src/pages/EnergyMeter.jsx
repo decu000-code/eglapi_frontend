@@ -47,11 +47,13 @@ const STATUS_DOT_COLOR = {
 };
 
 const FLOW_METERS = [
-  { tag: "SW_Supplay", label: "SW_Supplay" },
+  { tag: "SW_Supplay", label: "SW_Supplay" ,    model: "blue"},
   // { tag: "PWG_Return", label: "PWG_Input" },
-  { tag: "PDAM_Supplay", label: "PDAM_Supplay" },
-    { tag: "flow_meter_1", label: "PWG Train 1" },
-      { tag: "flow_meter_2", label: "PWG Train 2" },
+  { tag: "PDAM_Supplay", label: "PDAM_Supplay" ,    model: "blue"},
+    { tag: "flow_meter_1", label: "PWG Train 1",    model: "blue"},
+      { tag: "flow_meter_2", label: "PWG Train 2" ,    model: "blue"},
+      { tag: "flow_meter_lt1", label: "Mezanine Lt 1" ,    model: "white"},
+      { tag: "flow_meter_lt2", label: "Mezanine Lt 2" ,    model: "white"},
 ];
 
 const POWER_METERS = [
@@ -237,13 +239,14 @@ export default function EnergyMeter() {
           Ultrasonic Flow Meter
         </Text>
         <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} spacing={6}>
-          {FLOW_METERS.map(({ tag, label }) => {
+          {FLOW_METERS.map(({ tag, label, model = "white" }) => {
             const t = getFlowTags(tag);
             return (
               <div key={tag} className="bg-card rounded-md shadow-lg flex justify-center">
                 <FlowMeterDisplay
                   uid={tag}
                   label={label}
+                  model={model}
                   flow={data[t.flow]}
                   status={data[t.status]}
                   total={data[t.total]}
@@ -333,54 +336,89 @@ function PowerMeterDisplay({ label, v, a, kw, kwh }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// FlowMeterDisplay — device digambar full vector (bukan foto), value
-// ditulis langsung ke elemen <text> layar LCD-nya.
-// `uid` dipakai untuk bikin id gradient/filter unik per instance
-// (supaya 3 meter di 1 halaman tidak rebutan id yang sama).
+// FlowMeterDisplay — memilih dua bentuk fisik yang berbeda:
+//   model="blue"  : desain biru lama (panel abu-abu, keypad abu-abu)
+//   model="white" : desain putih baru (panel hitam, keypad merah)
+// Data kedua model tetap memakai tag Flow / Total / Status yang sama.
 // ═══════════════════════════════════════════════════════════════════
-function FlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
-  const flowText = typeof flow === "number" ? flow.toFixed(4) : "0.0000";
-  const totalText = typeof total === "number" ? total.toFixed(1) : "0.0";
-  const statusText = status ?? "—";
-  const statusColor = statusText === "RUN" ? "#0b2c00" : statusText === "STOP" ? "#7f1d1d" : "#555";
+function FlowMeterDisplay({ uid, label, model = "white", flow, status, total, unit = "m³/h" }) {
+  const isBlueModel = String(model).toLowerCase() === "blue";
 
-  const gBody = `body-${uid}`;
-  const gEdge = `edge-${uid}`;
-  const gPanel = `panel-${uid}`;
-  const gScreen = `screen-${uid}`;
-  const fShadow = `shadow-${uid}`;
-  const fSoft = `soft-${uid}`;
+  return isBlueModel ? (
+    <BlueFlowMeterDisplay
+      uid={uid}
+      label={label}
+      flow={flow}
+      total={total}
+      status={status}
+      unit={unit}
+    />
+  ) : (
+    <WhiteFlowMeterDisplay
+      uid={uid}
+      label={label}
+      flow={flow}
+      total={total}
+      status={status}
+      unit={unit}
+    />
+  );
+}
+
+// ───────────────────────────────────────────────────────────────────
+// BLUE MODEL — mempertahankan desain biru seperti display awal:
+// casing biru, panel abu-abu, LCD hijau, tombol abu-abu, label CAUTION.
+// ───────────────────────────────────────────────────────────────────
+function BlueFlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
+  const asFiniteNumber = (value, digits) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? number.toFixed(digits) : (0).toFixed(digits);
+  };
+  const flowText = asFiniteNumber(flow, 4);
+  const totalText = asFiniteNumber(total, 1);
+  const safeId = String(uid || label || "flow-blue").replace(/[^a-zA-Z0-9_-]/g, "-");
+  const bodyId = `blue-body-${safeId}`;
+  const edgeId = `blue-edge-${safeId}`;
+  const panelId = `blue-panel-${safeId}`;
+  const screenId = `blue-screen-${safeId}`;
+  const shadowId = `blue-shadow-${safeId}`;
+  const normalizedStatus = String(status || "").toUpperCase();
+  const isRunning = normalizedStatus === "RUN";
+  const isStopped = normalizedStatus === "STOP";
 
   return (
-    <div className="flex flex-col items-center gap-1">
-      <svg viewBox="50 0 800 900" className="w-full h-full" style={{ maxWidth: 650 }}>
+    <div className="flex flex-col items-center gap-1 w-full px-2 py-3">
+      <svg
+        viewBox="50 0 800 900"
+        className="w-full h-auto"
+        style={{ maxWidth: 340, display: "block" }}
+        role="img"
+        aria-label={`Blue ultrasonic flowmeter ${label}: flow ${flowText} ${unit}, totalizer ${totalText} m³`}
+      >
         <defs>
-          <linearGradient id={gBody} x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={bodyId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#1672b5" />
             <stop offset="0.48" stopColor="#07568f" />
             <stop offset="1" stopColor="#0b4775" />
           </linearGradient>
-          <linearGradient id={gEdge} x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={edgeId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#2b83bd" />
             <stop offset="1" stopColor="#07446f" />
           </linearGradient>
-          <linearGradient id={gPanel} x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={panelId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#4e5e69" />
             <stop offset="1" stopColor="#2e3a42" />
           </linearGradient>
-          <linearGradient id={gScreen} x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={screenId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#d3ef6f" />
             <stop offset="1" stopColor="#a9d74c" />
           </linearGradient>
-          <filter id={fShadow} x="-30%" y="-30%" width="160%" height="170%">
+          <filter id={shadowId} x="-30%" y="-30%" width="160%" height="170%">
             <feDropShadow dx="0" dy="14" stdDeviation="14" floodOpacity="0.24" />
-          </filter>
-          <filter id={fSoft} x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="2.5" />
           </filter>
         </defs>
 
-        {/* rear mounting tabs */}
+        {/* Mounting tabs */}
         <g opacity="0.95">
           <path d="M70 175h-38q-12 0-12 12v74q0 12 12 12h38" fill="#7a848b" />
           <circle cx="40" cy="212" r="10" fill="#d9dde0" stroke="#4c565e" strokeWidth="4" />
@@ -392,14 +430,14 @@ function FlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
           <circle cx="860" cy="687" r="10" fill="#d9dde0" stroke="#4c565e" strokeWidth="4" />
         </g>
 
-        {/* main enclosure */}
-        <g filter={`url(#${fShadow})`}>
+        {/* Blue enclosure */}
+        <g filter={`url(#${shadowId})`}>
           <rect x="55" y="70" width="790" height="740" rx="62" fill="#8b969d" />
-          <rect x="70" y="55" width="760" height="740" rx="56" fill={`url(#${gBody})`} stroke="#0c3f66" strokeWidth="8" />
-          <rect x="92" y="78" width="716" height="694" rx="43" fill={`url(#${gEdge})`} stroke="#2e8cc8" strokeWidth="5" />
-
+          <rect x="70" y="55" width="760" height="740" rx="56" fill={`url(#${bodyId})`} stroke="#0c3f66" strokeWidth="8" />
+          <rect x="92" y="78" width="716" height="694" rx="43" fill={`url(#${edgeId})`} stroke="#2e8cc8" strokeWidth="5" />
           <path d="M130 110h540q48 0 72 38l14 22H110l15-25q22-35 65-35z" fill="#1a78b7" opacity="0.7" />
 
+          {/* Corner screws */}
           <g>
             <circle cx="115" cy="102" r="18" fill="#39444b" stroke="#10161a" strokeWidth="4" />
             <circle cx="115" cy="102" r="8" fill="#b8c0c4" />
@@ -415,44 +453,50 @@ function FlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
             <path d="M778 743l14 14" stroke="#5a666d" strokeWidth="3" />
           </g>
 
-          <rect x="192" y="195" width="516" height="475" rx="32" fill={`url(#${gPanel})`} stroke="#89949b" strokeWidth="7" />
-
+          {/* Grey front panel and green LCD */}
+          <rect x="192" y="195" width="516" height="475" rx="32" fill={`url(#${panelId})`} stroke="#89949b" strokeWidth="7" />
           <rect x="230" y="225" width="440" height="150" rx="10" fill="#8d969a" stroke="#2b3136" strokeWidth="5" />
-          <rect x="248" y="242" width="404" height="116" rx="2" fill={`url(#${gScreen})`} stroke="#344000" strokeWidth="5" />
+          <rect x="248" y="242" width="404" height="116" rx="2" fill={`url(#${screenId})`} stroke="#344000" strokeWidth="5" />
 
-          {/* SCADA value area inside LCD — live data */}
-    <g
-  fontFamily="'Segmen7', monospace"
-  fill="#263322"
-  opacity="0.9"
->
-            <text x="270" y="290" fontSize="18" fontWeight="700" fill="#525252f6">Flow</text>
-            <text x="380" y="290" fontSize="18" fontWeight="700" fill="#525252f6">{flowText} {unit}</text>
-            {/* <text x="270" y="309" fontSize="30">Rate</text>
-            <text x="380" y="309" fontSize="30" fontWeight="700" fill={statusColor}>{statusText}</text> */}
-            <text x="270" y="335" fontSize="18" fontWeight="700" fill="#525252f6">NET</text>  
-            <text x="380" y="335" fontSize="18" fontWeight="700" fill="#525252f6">{totalText} m³</text>
+          {/* Original blue-model LCD layout */}
+          <g fontFamily="'Segmen7', 'Courier New', monospace" fill="#263322" opacity="0.9">
+            <text x="270" y="290" fontSize="18" fontWeight="700" fill="#525252">Flow</text>
+            <text x="380" y="290" fontSize="18" fontWeight="700" fill="#525252">{flowText} {unit}</text>
+            <text x="270" y="335" fontSize="18" fontWeight="700" fill="#525252">NET</text>
+            <text x="380" y="335" fontSize="18" fontWeight="700" fill="#525252">{totalText} m³</text>
           </g>
 
-          {/* keypad (dekoratif, statis) */}
+          {/* Grey keypad from the original blue design */}
           <g fontFamily="Arial, sans-serif" fontSize="30" textAnchor="middle">
             <g fill="#626b70" stroke="#aeb5b9" strokeWidth="3">
-              <rect x="252" y="405" width="62" height="48" rx="22" /><rect x="334" y="405" width="62" height="48" rx="22" /><rect x="416" y="405" width="62" height="48" rx="22" /><rect x="498" y="405" width="84" height="48" rx="22" />
-              <rect x="252" y="470" width="62" height="48" rx="22" /><rect x="334" y="470" width="62" height="48" rx="22" /><rect x="416" y="470" width="62" height="48" rx="22" /><rect x="498" y="470" width="84" height="48" rx="22" />
-              <rect x="252" y="535" width="62" height="48" rx="22" /><rect x="334" y="535" width="62" height="48" rx="22" /><rect x="416" y="535" width="62" height="48" rx="22" /><rect x="498" y="535" width="84" height="48" rx="22" />
-              <rect x="252" y="600" width="62" height="48" rx="22" /><rect x="334" y="600" width="62" height="48" rx="22" /><rect x="416" y="600" width="62" height="48" rx="22" /><rect x="498" y="600" width="84" height="48" rx="22" />
+              <rect x="252" y="405" width="62" height="48" rx="22" />
+              <rect x="334" y="405" width="62" height="48" rx="22" />
+              <rect x="416" y="405" width="62" height="48" rx="22" />
+              <rect x="498" y="405" width="84" height="48" rx="22" />
+              <rect x="252" y="470" width="62" height="48" rx="22" />
+              <rect x="334" y="470" width="62" height="48" rx="22" />
+              <rect x="416" y="470" width="62" height="48" rx="22" />
+              <rect x="498" y="470" width="84" height="48" rx="22" />
+              <rect x="252" y="535" width="62" height="48" rx="22" />
+              <rect x="334" y="535" width="62" height="48" rx="22" />
+              <rect x="416" y="535" width="62" height="48" rx="22" />
+              <rect x="498" y="535" width="84" height="48" rx="22" />
+              <rect x="252" y="600" width="62" height="48" rx="22" />
+              <rect x="334" y="600" width="62" height="48" rx="22" />
+              <rect x="416" y="600" width="62" height="48" rx="22" />
+              <rect x="498" y="600" width="84" height="48" rx="22" />
             </g>
             <g fill="#f0f3f4" fontWeight="700">
               <text x="283" y="436">7</text><text x="365" y="436">8</text><text x="447" y="436">9</text><text x="540" y="436" fontSize="20">MENU</text>
               <text x="283" y="501">4</text><text x="365" y="501">5</text><text x="447" y="501">6</text><text x="540" y="501" fontSize="20">▲/+</text>
               <text x="283" y="566">1</text><text x="365" y="566">2</text><text x="447" y="566">3</text><text x="540" y="566" fontSize="20">▼/−</text>
-              <text x="283" y="631">0</text><text x="365" y="631">.</text><text x="447" y="631">◀</text><text x="540" y="631" fontSize="16" fill="#ffffff">ENT</text>
+              <text x="283" y="631">0</text><text x="365" y="631">.</text><text x="447" y="631">◀</text>
             </g>
             <rect x="498" y="600" width="84" height="48" rx="22" fill="#9c2f30" stroke="#c98c8c" strokeWidth="3" />
-            <text x="540" y="631" fill="#fff" fontWeight="700" fontSize="20">ENT</text>
+            <text x="540" y="631" fill="#ffffff" fontWeight="700" fontSize="20">ENT</text>
           </g>
 
-          {/* warning label (dekoratif, statis) */}
+          {/* Caution label */}
           <g>
             <rect x="320" y="695" width="260" height="46" rx="4" fill="#e6ddc7" stroke="#a2a0a0" strokeWidth="2" />
             <polygon points="343,705 357,730 329,730" fill="#f2c400" stroke="#4d4d4d" strokeWidth="2" />
@@ -462,33 +506,195 @@ function FlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
           </g>
         </g>
 
-        {/* cable glands (dekoratif, statis) */}
+        {/* Four dark cable glands */}
         <g>
-          <g transform="translate(150 795)">
-            <rect x="0" y="0" width="90" height="72" rx="14" fill="#171c20" />
-            <rect x="10" y="18" width="70" height="52" rx="12" fill="#23292d" />
-            <path d="M8 30h74M8 42h74M8 54h74" stroke="#495158" strokeWidth="5" />
-          </g>
-          <g transform="translate(292 795)">
-            <rect x="0" y="0" width="90" height="72" rx="14" fill="#171c20" />
-            <rect x="10" y="18" width="70" height="52" rx="12" fill="#23292d" />
-            <path d="M8 30h74M8 42h74M8 54h74" stroke="#495158" strokeWidth="5" />
-          </g>
-          <g transform="translate(434 795)">
-            <rect x="0" y="0" width="90" height="72" rx="14" fill="#171c20" />
-            <rect x="10" y="18" width="70" height="52" rx="12" fill="#23292d" />
-            <path d="M8 30h74M8 42h74M8 54h74" stroke="#495158" strokeWidth="5" />
-          </g>
-          <g transform="translate(576 795)">
-            <rect x="0" y="0" width="90" height="72" rx="14" fill="#171c20" />
-            <rect x="10" y="18" width="70" height="52" rx="12" fill="#23292d" />
-            <path d="M8 30h74M8 42h74M8 54h74" stroke="#495158" strokeWidth="5" />
-          </g>
+          {[150, 292, 434, 576].map((x) => (
+            <g key={`blue-gland-${x}`} transform={`translate(${x} 795)`}>
+              <rect x="0" y="0" width="90" height="72" rx="14" fill="#171c20" />
+              <rect x="10" y="18" width="70" height="52" rx="12" fill="#23292d" />
+              <path d="M8 30h74M8 42h74M8 54h74" stroke="#495158" strokeWidth="5" />
+            </g>
+          ))}
+        </g>
+      </svg>
+
+      <div className="flex items-center justify-center gap-2 text-center">
+        <span className="text-sm font-semibold">{label}</span>
+        {status && (
+          <span
+            className="text-xs font-semibold px-2 py-0.5 rounded"
+            style={{
+              color: isRunning ? "#166534" : isStopped ? "#991b1b" : "#6b7280",
+              background: isRunning ? "#dcfce7" : isStopped ? "#fee2e2" : "#f3f4f6",
+            }}
+          >
+            {normalizedStatus}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ───────────────────────────────────────────────────────────────────
+// WHITE MODEL — desain casing putih, panel hitam, keypad merah.
+// ───────────────────────────────────────────────────────────────────
+function WhiteFlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
+  const formatNumber = (value, digits) => {
+    const number = Number(value);
+    return Number.isFinite(number)
+      ? number.toLocaleString("en-US", {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        })
+      : (0).toFixed(digits);
+  };
+
+  const flowText = formatNumber(flow, 4);
+  const totalText = formatNumber(total, 3);
+  const safeId = String(uid || label || "flow-white").replace(/[^a-zA-Z0-9_-]/g, "-");
+  const bodyGradientId = `white-body-${safeId}`;
+  const screenGradientId = `white-screen-${safeId}`;
+  const shadowId = `white-shadow-${safeId}`;
+  const normalizedStatus = String(status || "").toUpperCase();
+  const isRunning = normalizedStatus === "RUN";
+  const isStopped = normalizedStatus === "STOP";
+
+  const keys = [
+    { x: 300, y: 445, label: "1" },
+    { x: 375, y: 445, label: "2" },
+    { x: 450, y: 445, label: "3" },
+    { x: 525, y: 445, label: "4" },
+    { x: 600, y: 445, label: "5" },
+    { x: 675, y: 445, label: "●" },
+    { x: 300, y: 520, label: "6" },
+    { x: 375, y: 520, label: "7" },
+    { x: 450, y: 520, label: "8" },
+    { x: 525, y: 520, label: "9" },
+    { x: 600, y: 520, label: "0" },
+    { x: 675, y: 520, label: "◀" },
+    { x: 375, y: 595, label: "M" },
+    { x: 450, y: 595, label: "▲" },
+    { x: 525, y: 595, label: "▼" },
+    { x: 600, y: 595, label: "E" },
+  ];
+
+  return (
+    <div className="flex flex-col items-center gap-2 w-full px-2 py-3">
+      <svg
+        viewBox="0 0 1000 850"
+        className="w-full h-auto"
+        style={{ maxWidth: 470, display: "block" }}
+        role="img"
+        aria-label={`White ultrasonic flowmeter ${label}: flow ${flowText} ${unit}, totalizer ${totalText} m³`}
+      >
+        <defs>
+          <linearGradient id={bodyGradientId} x1="0" y1="0" x2="0.9" y2="1">
+            <stop offset="0" stopColor="#ffffff" />
+            <stop offset="0.55" stopColor="#f0f0ee" />
+            <stop offset="1" stopColor="#d6d6d3" />
+          </linearGradient>
+          <linearGradient id={screenGradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#d8f26c" />
+            <stop offset="0.52" stopColor="#c4e853" />
+            <stop offset="1" stopColor="#a8d13e" />
+          </linearGradient>
+          <filter id={shadowId} x="-15%" y="-15%" width="130%" height="140%">
+            <feDropShadow dx="0" dy="10" stdDeviation="12" floodColor="#000000" floodOpacity="0.22" />
+          </filter>
+        </defs>
+
+        {/* White cable glands */}
+        <g>
+          {[250, 390, 530, 670].map((x) => (
+            <g key={`white-gland-${x}`} transform={`translate(${x} 735)`}>
+              <path d="M0 0h80v35q0 10-10 10H10Q0 45 0 35z" fill="#d4d4d1" stroke="#a7a7a3" strokeWidth="3" />
+              <path d="M7 12h66M7 20h66M7 28h66" stroke="#b6b6b2" strokeWidth="3" />
+              <path d="M12 45h56v25q0 12-12 12H24Q12 82 12 70z" fill="#eeeeeb" stroke="#c7c7c3" strokeWidth="3" />
+              <path d="M21 49v25M30 49v28M40 49v29M50 49v28M59 49v25" stroke="#d0d0cc" strokeWidth="2" />
+            </g>
+          ))}
         </g>
 
-       
+        <g filter={`url(#${shadowId})`}>
+          {/* White enclosure */}
+          <rect x="28" y="20" width="944" height="720" rx="28" fill="#bdbdb9" opacity="0.7" />
+          <rect x="20" y="12" width="944" height="710" rx="26" fill={`url(#${bodyGradientId})`} stroke="#c9c9c6" strokeWidth="5" />
+          <path d="M35 45Q35 25 58 25h884q22 0 22 22v28H35z" fill="#ffffff" opacity="0.55" />
+          <path d="M45 690h894q-18 19-42 19H88q-25 0-43-19z" fill="#cfcfcb" opacity="0.38" />
+          <path d="M22 120l72 62v205l-72 62" fill="none" stroke="#e5e5e2" strokeWidth="8" opacity="0.8" />
+          <path d="M962 120l-72 62v205l72 62" fill="none" stroke="#e5e5e2" strokeWidth="8" opacity="0.8" />
+
+          {/* Corner screws */}
+          {[[88, 86], [896, 86], [88, 650], [896, 650]].map(([x, y], index) => (
+            <g key={`white-screw-${index}`}>
+              <circle cx={x} cy={y} r="23" fill="#aeb0af" stroke="#777b7a" strokeWidth="4" />
+              <circle cx={x} cy={y} r="16" fill="#e9eae8" stroke="#555a59" strokeWidth="3" />
+              <circle cx={x - 4} cy={y - 5} r="5" fill="#ffffff" opacity="0.95" />
+              <path d={`M${x - 8} ${y + 7}l16 -14`} stroke="#656968" strokeWidth="3" strokeLinecap="round" />
+            </g>
+          ))}
+
+          {/* Black front panel */}
+          <rect x="145" y="132" width="710" height="500" rx="5" fill="#242424" stroke="#d2d2cf" strokeWidth="10" />
+          <path d="M320 132h360l-42 48q-10 12-28 12H390q-18 0-28-12z" fill="#f6f6f4" stroke="#dededb" strokeWidth="4" />
+          <path d="M342 132l50 48h216l50-48" fill="none" stroke="#c90d19" strokeWidth="6" />
+          <text x="500" y="157" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="22" fill="#b10b16">
+            Ultrasonic flowmeter
+          </text>
+
+          {/* Green LCD */}
+          <rect x="225" y="230" width="550" height="142" rx="4" fill="#343434" stroke="#111111" strokeWidth="5" />
+          <rect x="239" y="242" width="522" height="118" rx="2" fill={`url(#${screenGradientId})`} stroke="#718c29" strokeWidth="3" />
+          <rect x="248" y="250" width="504" height="102" fill="#d5f36a" opacity="0.12" />
+          <g fontFamily="'Digital-7', 'Courier New', monospace" fill="#526d2b" opacity="0.95">
+            <text x="270" y="291" fontSize="31" fontWeight="700">TOTAL:</text>
+            <text x="735" y="291" textAnchor="end" fontSize="31" fontWeight="700">{totalText} m³</text>
+            <text x="270" y="340" fontSize="31" fontWeight="700">FLOW:</text>
+            <text x="735" y="340" textAnchor="end" fontSize="31" fontWeight="700">{flowText} {unit}</text>
+          </g>
+
+          {/* Red keypad */}
+          {keys.map((key, index) => (
+            <g key={`white-key-${index}`}>
+              <rect x={key.x - 23} y={key.y - 22} width="46" height="46" rx="10" fill="#f1f2f1" stroke="#c8ccca" strokeWidth="2" />
+              <circle cx={key.x} cy={key.y} r="17" fill="#c8101b" stroke="#a70c15" strokeWidth="2" />
+              <text
+                x={key.x}
+                y={key.y + 7}
+                textAnchor="middle"
+                fontFamily="Arial, sans-serif"
+                fontSize={key.label.length > 1 ? 17 : 23}
+                fontWeight="700"
+                fill="#ffffff"
+              >
+                {key.label}
+              </text>
+            </g>
+          ))}
+
+          {/* Status indicator */}
+          <circle cx="790" cy="605" r="6" fill={isRunning ? "#38a34a" : isStopped ? "#c62828" : "#8b8b8b"} />
+          <text x="805" y="611" fontFamily="Arial, sans-serif" fontSize="12" fill="#d4d4d4">
+            {isRunning ? "RUN" : isStopped ? "STOP" : ""}
+          </text>
+        </g>
       </svg>
-      <Text fontSize="sm" fontWeight="bold">{label}</Text>
+
+      <div className="flex items-center justify-center gap-2 text-center">
+        <span className="text-sm font-semibold">{label}</span>
+        {status && (
+          <span
+            className="text-xs font-semibold px-2 py-0.5 rounded"
+            style={{
+              color: isRunning ? "#166534" : isStopped ? "#991b1b" : "#6b7280",
+              background: isRunning ? "#dcfce7" : isStopped ? "#fee2e2" : "#f3f4f6",
+            }}
+          >
+            {normalizedStatus}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
