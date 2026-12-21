@@ -239,13 +239,14 @@ export default function EnergyMeter() {
           Ultrasonic Flow Meter
         </Text>
         <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} spacing={6}>
-          {FLOW_METERS.map(({ tag, label }) => {
+          {FLOW_METERS.map(({ tag, label, model = "white" }) => {
             const t = getFlowTags(tag);
             return (
               <div key={tag} className="bg-card rounded-md shadow-lg flex justify-center">
                 <FlowMeterDisplay
                   uid={tag}
                   label={label}
+                  model={model}
                   flow={data[t.flow]}
                   status={data[t.status]}
                   total={data[t.total]}
@@ -335,9 +336,9 @@ function PowerMeterDisplay({ label, v, a, kw, kwh }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// FlowMeterDisplay — ultrasonic flowmeter dengan bentuk mendekati
-// perangkat pada gambar referensi: casing putih, panel hitam, LCD hijau,
-// keypad merah, dan cable gland di bagian bawah.
+// FlowMeterDisplay — dua model ultrasonic flowmeter:
+// model="blue" memakai casing biru; model="white" memakai casing putih.
+// Keduanya memakai panel hitam, LCD hijau, keypad merah, dan cable gland.
 // Nilai Flow dan Totalizer ditampilkan langsung pada LCD.
 //
 // Tag tetap dikonfigurasi di FLOW_METERS:
@@ -345,7 +346,7 @@ function PowerMeterDisplay({ label, v, a, kw, kwh }) {
 //   <tag>_Total = totalizer (m³)
 //   <tag>_Status = RUN / STOP (opsional, dipakai untuk indikator)
 // ═══════════════════════════════════════════════════════════════════
-function FlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
+function FlowMeterDisplay({ uid, label, model = "white", flow, status, total, unit = "m³/h" }) {
   const formatNumber = (value, digits) => {
     const number = Number(value);
     return Number.isFinite(number)
@@ -365,6 +366,8 @@ function FlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
   const shadowId = `flow-shadow-${safeId}`;
   const isRunning = String(status || "").toUpperCase() === "RUN";
   const isStopped = String(status || "").toUpperCase() === "STOP";
+  // Model menentukan warna fisik casing: biru atau putih.
+  const isBlueModel = String(model).toLowerCase() === "blue";
 
   const keys = [
     { x: 300, y: 445, label: "1" },
@@ -396,9 +399,9 @@ function FlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
       >
         <defs>
           <linearGradient id={bodyGradientId} x1="0" y1="0" x2="0.9" y2="1">
-            <stop offset="0" stopColor="#ffffff" />
-            <stop offset="0.55" stopColor="#f0f0ee" />
-            <stop offset="1" stopColor="#d6d6d3" />
+            <stop offset="0" stopColor={isBlueModel ? "#55a7d8" : "#ffffff"} />
+            <stop offset="0.55" stopColor={isBlueModel ? "#1674ad" : "#f0f0ee"} />
+            <stop offset="1" stopColor={isBlueModel ? "#084b78" : "#d6d6d3"} />
           </linearGradient>
           <linearGradient id={bezelGradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#303030" />
@@ -428,14 +431,14 @@ function FlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
 
         {/* Casing putih */}
         <g filter={`url(#${shadowId})`}>
-          <rect x="28" y="20" width="944" height="720" rx="28" fill="#bdbdb9" opacity="0.7" />
-          <rect x="20" y="12" width="944" height="710" rx="26" fill={`url(#${bodyGradientId})`} stroke="#c9c9c6" strokeWidth="5" />
-          <path d="M35 45Q35 25 58 25h884q22 0 22 22v28H35z" fill="#ffffff" opacity="0.55" />
-          <path d="M45 690h894q-18 19-42 19H88q-25 0-43-19z" fill="#cfcfcb" opacity="0.38" />
+          <rect x="28" y="20" width="944" height="720" rx="28" fill={isBlueModel ? "#063d64" : "#bdbdb9"} opacity="0.7" />
+          <rect x="20" y="12" width="944" height="710" rx="26" fill={`url(#${bodyGradientId})`} stroke={isBlueModel ? "#0a4d78" : "#c9c9c6"} strokeWidth="5" />
+          <path d="M35 45Q35 25 58 25h884q22 0 22 22v28H35z" fill={isBlueModel ? "#b9e5fb" : "#ffffff"} opacity="0.35" />
+          <path d="M45 690h894q-18 19-42 19H88q-25 0-43-19z" fill={isBlueModel ? "#032f50" : "#cfcfcb"} opacity="0.38" />
 
           {/* Detail/bevel di sisi casing */}
-          <path d="M22 120l72 62v205l-72 62" fill="none" stroke="#e5e5e2" strokeWidth="8" opacity="0.8" />
-          <path d="M962 120l-72 62v205l72 62" fill="none" stroke="#e5e5e2" strokeWidth="8" opacity="0.8" />
+          <path d="M22 120l72 62v205l-72 62" fill="none" stroke={isBlueModel ? "#75b9df" : "#e5e5e2"} strokeWidth="8" opacity="0.8" />
+          <path d="M962 120l-72 62v205l72 62" fill="none" stroke={isBlueModel ? "#75b9df" : "#e5e5e2"} strokeWidth="8" opacity="0.8" />
 
           {/* Baut sudut */}
           {[
@@ -450,7 +453,7 @@ function FlowMeterDisplay({ uid, label, flow, status, total, unit = "m³/h" }) {
           ))}
 
           {/* Panel hitam bagian depan */}
-          <rect x="145" y="132" width="710" height="500" rx="5" fill="#242424" stroke="#d2d2cf" strokeWidth="10" />
+          <rect x="145" y="132" width="710" height="500" rx="5" fill="#242424" stroke={isBlueModel ? "#0b4c75" : "#d2d2cf"} strokeWidth="10" />
 
           {/* Label merah di atas layar */}
           <path d="M320 132h360l-42 48q-10 12-28 12H390q-18 0-28-12z" fill="#f6f6f4" stroke="#dededb" strokeWidth="4" />
