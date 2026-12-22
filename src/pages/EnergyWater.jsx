@@ -705,11 +705,11 @@ function PerbandinganWater() {
               <span className="w-6" />
               <span className="w-32" />
               <span className="flex-1" />
-              <span className="text-text text-xs font-semibold w-16 text-right whitespace-nowrap">%</span>
-              <span className="text-text text-xs font-semibold w-32 text-right whitespace-nowrap">Total</span>
-              <span className="text-text text-xs font-semibold w-24 text-right whitespace-nowrap">Avg</span>
-              <span className="text-text text-xs font-semibold w-24 text-right whitespace-nowrap">Max</span>
-              <span className="text-text text-xs font-semibold w-24 text-right whitespace-nowrap">Min</span>
+              <span className="text-text text-xs font-semibold w-50 text-right whitespace-nowrap">%</span>
+              <span className="text-text text-xs font-semibold w-50 text-right whitespace-nowrap">Total</span>
+              <span className="text-text text-xs font-semibold w-50 text-right whitespace-nowrap">Avg</span>
+              <span className="text-text text-xs font-semibold w-50 text-right whitespace-nowrap">Max</span>
+              <span className="text-text text-xs font-semibold w-50 text-right whitespace-nowrap">Min</span>
             </div>
             {ranking.map((r, idx) => (
               <div key={r.key} className="flex items-center gap-3">
