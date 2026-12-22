@@ -49,6 +49,7 @@ const METERS = [
   { key: "PDAM_Supplay", label: "Domestic_Output", colorLight:  "#1e90ff", colorDark: "#00bfff" },
   { key: "Mezzanine_lt1", label: "SW Mezzanine Lt1", colorLight:  "#ff1ebc", colorDark: "#ff1ebc" },
   { key: "Mezzanine_lt2", label: "SW Mezzanine Lt2", colorLight:  "#ff781e", colorDark: "#ff781e" },
+  { key: "flow_meter_SW_Lapi1", label: "SW Lapi1", colorLight:  "#9a1eff", colorDark: "#9a1eff" },
 
   // { key: "PWG_Return", label: "PW_Input", colorLight: "#e77b23", colorDark: "#e77b23" }, 
 
